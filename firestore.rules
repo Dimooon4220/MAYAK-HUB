@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function own(uid) { return signed() && request.auth.uid == uid; }
+    function admin() {
+      return signed() && request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/mayak_hub_admins/$(request.auth.uid));
+    }
+    function role(r) {
+      return signed() && exists(/databases/$(database)/documents/mayak_hub_users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/mayak_hub_users/$(request.auth.uid)).data.status == 'approved' &&
+        get(/databases/$(database)/documents/mayak_hub_users/$(request.auth.uid)).data.approvedRole == r;
+    }
+    function validText(s, n) { return s is string && s.size() > 0 && s.size() <= n; }
+    function manageGroup(g) {
+      return admin() || (role('coach') &&
+        get(/databases/$(database)/documents/mayak_hub_groups/$(g)).data.coachUid == request.auth.uid);
+    }
+    function playerIn(g, uid) {
+      return exists(/databases/$(database)/documents/mayak_hub_group_members/$(g + '_' + uid));
+    }
+    function readGroup(g) {
+      return manageGroup(g) || ((role('player') || role('parent')) &&
+        exists(/databases/$(database)/documents/mayak_hub_views/$(g + '_' + request.auth.uid)));
+    }
+    function linkedChild(uid) {
+      return role('parent') && exists(/databases/$(database)/documents/mayak_hub_parent_child_links/$(request.auth.uid + '_' + uid));
+    }
+    function linkedInGroup(g, uid) {
+      return linkedChild(uid) && exists(/databases/$(database)/documents/mayak_hub_group_members/$(g + '_' + uid)) &&
+        request.auth.uid in get(/databases/$(database)/documents/mayak_hub_group_members/$(g + '_' + uid)).data.parentUids;
+    }
+    function eventMatches(e, g) {
+      return get(/databases/$(database)/documents/mayak_hub_events/$(e)).data.groupId == g;
+    }
+    function eventKind(e, k) {
+      return get(/databases/$(database)/documents/mayak_hub_events/$(e)).data.kind == k;
+    }
+    function validEvent(d) {
+      return d.keys().hasOnly(['groupId','kind','title','date','time','location','description','link','createdAt','cancelled']) &&
+        (!('cancelled' in d) || d.cancelled is bool) &&
+        validText(d.groupId,128) && d.kind in ['training','bible','homework','competition','tournament','camp','club'] &&
+        validText(d.title,100) && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+        d.time is string && d.time.size() <= 5 && d.location is string && d.location.size() <= 200 &&
+        d.description is string && d.description.size() <= 2000 && d.link is string &&
+        (d.link == '' || (d.link.size() <= 1000 && d.link.matches('https://.+'))) && validText(d.createdAt,40);
+    }
+    function validProfile() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['requestedRole','status','firstName','lastName','email','phone','consent','createdAt','birthDate','groupName','childName','inviteCode']) &&
+        d.keys().hasAll(['requestedRole','status','firstName','lastName','email','phone','consent','createdAt']) &&
+        d.requestedRole in ['coach','player','parent'] && d.status == 'pending' && d.consent == true &&
+        d.email == request.auth.token.email && validText(d.firstName,80) && validText(d.lastName,80) &&
+        d.phone is string && d.phone.size() <= 30 && validText(d.createdAt,40) &&
+        (d.requestedRole != 'player' || (validText(d.birthDate,10) && validText(d.groupName,100))) &&
+        (d.requestedRole != 'parent' || validText(d.childName,160)) &&
+        (d.requestedRole == 'coach' || validText(d.inviteCode,100));
+    }
+    match /mayak_hub_admins/{uid} {
+      allow get: if own(uid);
+      allow list, write: if false;
+    }
+    match /mayak_hub_users/{uid} {
+      allow get: if own(uid) || admin();
+      allow list: if admin();
+      allow create: if own(uid) && validProfile();
+      allow update: if admin();
+      allow delete: if false;
+    }
+    match /mayak_hub_locations/{key} {
+      allow read: if admin() || role('coach') || role('player') || role('parent');
+      allow write: if admin();
+    }
+    match /mayak_hub_groups/{key} {
+      allow get: if admin() || (role('coach') && resource.data.coachUid == request.auth.uid) ||
+        ((role('player') || role('parent')) &&
+         exists(/databases/$(database)/documents/mayak_hub_views/$(key + '_' + request.auth.uid)));
+      allow list: if admin() || (role('coach') && resource.data.coachUid == request.auth.uid);
+      allow write: if admin();
+    }
+    match /mayak_hub_group_members/{key} {
+      allow read: if admin() ||
+        (role('player') && resource.data.uid == request.auth.uid) ||
+        (role('parent') && request.auth.uid in resource.data.parentUids) ||
+        (role('coach') && get(/databases/$(database)/documents/mayak_hub_groups/$(resource.data.groupId)).data.coachUid == request.auth.uid);
+      allow write: if admin();
+    }
+    match /mayak_hub_views/{key} {
+      allow read, write: if admin();
+    }
+    match /mayak_hub_parent_child_links/{key} {
+      allow read: if admin() || (role('parent') && resource.data.parentUid == request.auth.uid);
+      allow write: if admin();
+    }
+    match /mayak_hub_audit_logs/{key} {
+      allow read: if admin();
+      allow create: if admin() && request.resource.data.actor == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /mayak_hub_photos/{uid} {
+      allow get: if own(uid) || linkedChild(uid);
+      allow create, update: if own(uid) &&
+        get(/databases/$(database)/documents/mayak_hub_users/$(uid)).data.requestedRole == 'player' &&
+        request.resource.data.keys().hasOnly(['image']) && request.resource.data.image is string &&
+        request.resource.data.image.size() <= 100000 &&
+        request.resource.data.image.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*');
+      allow delete: if own(uid);
+    }
+    match /mayak_hub_events/{key} {
+      allow read: if signed() && readGroup(resource.data.groupId);
+      allow create: if signed() && manageGroup(request.resource.data.groupId) && validEvent(request.resource.data);
+      allow update: if signed() && manageGroup(resource.data.groupId) && validEvent(request.resource.data) &&
+        request.resource.data.groupId == resource.data.groupId && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+    match /mayak_hub_attendance/{key} {
+      allow get: if signed() && (resource == null || manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid) || linkedInGroup(resource.data.groupId,resource.data.uid));
+      allow list: if signed() && (manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid) || linkedInGroup(resource.data.groupId,resource.data.uid));
+      allow create, update: if signed() && manageGroup(request.resource.data.groupId) &&
+        request.resource.data.keys().hasOnly(['groupId','eventId','uid','status','updatedAt']) &&
+        key == request.resource.data.eventId + '_' + request.resource.data.uid &&
+        eventMatches(request.resource.data.eventId,request.resource.data.groupId) &&
+        playerIn(request.resource.data.groupId,request.resource.data.uid) &&
+        request.resource.data.status in ['attended','late','absent','excused'] &&
+        (resource == null || (request.resource.data.groupId == resource.data.groupId &&
+         request.resource.data.uid == resource.data.uid && request.resource.data.eventId == resource.data.eventId));
+      allow delete: if false;
+    }
+    match /mayak_hub_submissions/{key} {
+      function validSubmission() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['groupId','eventId','uid','status','answer','comment','updatedAt']) &&
+          key == d.eventId + '_' + d.uid && eventMatches(d.eventId,d.groupId) && eventKind(d.eventId,'homework') &&
+          playerIn(d.groupId,d.uid) && d.answer is string && d.answer.size() <= 5000;
+      }
+      allow get: if signed() && (resource == null || manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid) || linkedInGroup(resource.data.groupId,resource.data.uid));
+      allow list: if signed() && (manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid) || linkedInGroup(resource.data.groupId,resource.data.uid));
+      allow create: if role('player') && request.resource.data.uid == request.auth.uid && validSubmission() &&
+        request.resource.data.status in ['in_progress','submitted'] && !('comment' in request.resource.data) &&
+        (request.resource.data.status != 'submitted' || validText(request.resource.data.answer,5000));
+      allow update: if signed() && validSubmission() && (
+        (role('player') && resource.data.uid == request.auth.uid &&
+         resource.data.status in ['in_progress','needs_revision'] &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','answer','updatedAt']) &&
+         request.resource.data.status in ['in_progress','submitted'] &&
+         (request.resource.data.status != 'submitted' || validText(request.resource.data.answer,5000))) ||
+        (manageGroup(resource.data.groupId) && resource.data.status == 'submitted' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','comment','updatedAt']) &&
+         request.resource.data.status in ['completed','needs_revision'] && validText(request.resource.data.comment,2000)));
+      allow delete: if false;
+    }
+    match /mayak_hub_absences/{key} {
+      allow get: if signed() && (resource == null || manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid));
+      allow list: if signed() && (manageGroup(resource.data.groupId) ||
+        (role('player') && resource.data.uid == request.auth.uid));
+      allow create, update: if role('player') && request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['groupId','eventId','uid','reason','updatedAt']) &&
+        key == request.resource.data.eventId + '_' + request.auth.uid &&
+        eventMatches(request.resource.data.eventId,request.resource.data.groupId) &&
+        eventKind(request.resource.data.eventId,'training') &&
+        playerIn(request.resource.data.groupId,request.auth.uid) && validText(request.resource.data.reason,500) &&
+        (resource == null || (resource.data.uid == request.auth.uid &&
+         resource.data.groupId == request.resource.data.groupId && resource.data.eventId == request.resource.data.eventId));
+      allow delete: if false;
+    }
+    match /mayak_hub_payments/{key} {
+      allow read: if admin() || (role('parent') && resource.data.parentUid == request.auth.uid);
+      allow create: if admin() && linkedPayment(request.resource.data);
+      allow update: if admin() || (role('parent') && resource.data.parentUid == request.auth.uid &&
+        resource.data.status in ['awaiting','rejected'] && request.resource.data.status == 'review' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receipt','status','updatedAt']) &&
+        request.resource.data.receipt is string && request.resource.data.receipt.size() <= 100000 &&
+        request.resource.data.receipt.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*'));
+      allow delete: if false;
+      function linkedPayment(d) {
+        return d.keys().hasOnly(['parentUid','playerUid','title','amount','due','status','receipt','updatedAt']) &&
+          exists(/databases/$(database)/documents/mayak_hub_parent_child_links/$(d.parentUid + '_' + d.playerUid)) &&
+          validText(d.title,100) && validText(d.amount,20) && validText(d.due,10) && d.status == 'awaiting';
+      }
+    }
+    match /mayak_hub_dues/{key} {
+      allow read: if signed() && manageGroup(resource.data.groupId);
+      allow write: if admin();
+    }
+    match /mayak_hub_achievements/{key} {
+      allow read: if admin() || (role('parent') && resource.data.parentUid == request.auth.uid) ||
+        (role('player') && resource.data.playerUid == request.auth.uid) ||
+        ('groupId' in resource.data && manageGroup(resource.data.groupId));
+      allow create: if admin() || (signed() && manageGroup(request.resource.data.groupId) &&
+        request.resource.data.keys().hasOnly(['groupId','parentUid','playerUid','title','date','description']) &&
+        playerIn(request.resource.data.groupId,request.resource.data.playerUid) &&
+        (request.resource.data.parentUid == '' ||
+         exists(/databases/$(database)/documents/mayak_hub_parent_child_links/$(request.resource.data.parentUid + '_' + request.resource.data.playerUid))) &&
+        validText(request.resource.data.title,100) && validText(request.resource.data.date,10));
+      allow update, delete: if admin();
+    }
+    match /mayak_hub_coach_records/{key} {
+      allow get: if signed() && resource == null;
+      allow read: if signed() && manageGroup(resource.data.groupId);
+      allow create, update: if signed() && manageGroup(request.resource.data.groupId) &&
+        request.resource.data.keys().hasOnly(['groupId','uid','notes','goals','results','updatedAt']) &&
+        key == request.resource.data.groupId + '_' + request.resource.data.uid &&
+        playerIn(request.resource.data.groupId,request.resource.data.uid) &&
+        request.resource.data.notes is string && request.resource.data.notes.size() <= 3000 &&
+        request.resource.data.goals is string && request.resource.data.goals.size() <= 1500 &&
+        request.resource.data.results is string && request.resource.data.results.size() <= 1500 &&
+        (resource == null || request.resource.data.groupId == resource.data.groupId);
+      allow delete: if false;
+    }
+    match /mayak_hub_club_settings/{key} {
+      allow get: if admin() || role('parent');
+      allow write: if admin();
+    }
+  }
+}

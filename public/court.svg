@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 510" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x2=".7" y2="1"><stop stop-color="#19261b"/><stop offset="1" stop-color="#101812"/></linearGradient>
+    <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#314126"/><stop offset="1" stop-color="#182219"/></linearGradient>
+    <linearGradient id="jersey" x2="1" y2="1"><stop stop-color="#d1ff62"/><stop offset=".5" stop-color="#8dcc31"/><stop offset="1" stop-color="#4b7920"/></linearGradient>
+    <linearGradient id="dark" x2=".8" y2="1"><stop stop-color="#455343"/><stop offset="1" stop-color="#111a13"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#b6ef4e" stop-opacity=".35"/><stop offset="1" stop-color="#a3e635" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#b1d18a" opacity=".24"/></pattern>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h760v510H0z"/>
+  <ellipse cx="470" cy="224" rx="340" ry="220" fill="url(#glow)"/>
+  <path d="M0 250 760 195v315H0z" fill="url(#floor)"/>
+  <path d="M0 250 760 195M0 310 760 235M0 389 760 288M0 490 760 358M90 510 440 218M300 510 560 208M530 510 675 200" fill="none" stroke="#99b76a" stroke-opacity=".27" stroke-width="1.5"/>
+  <path d="M0 352 760 251M160 510 498 213M0 438 760 317" fill="none" stroke="#a3e635" stroke-opacity=".63" stroke-width="2"/>
+  <path d="M0 0h760v215L0 270z" fill="url(#dots)" opacity=".6"/>
+  <g stroke="#99b76a" opacity=".16" fill="none"><path d="M0 185 760 130M0 205 760 150M0 225 760 170"/><path d="M95 0v250M260 0v235M630 0v205"/></g>
+  <g fill="none" stroke="#a3e635" opacity=".23"><path d="M30 100 254 76M15 113 170 98M54 124 220 106"/><path d="m584 40 146-15m-119 29 142-16"/></g>
+  <!-- Original vector illustration of a floorball player in motion -->
+  <ellipse cx="455" cy="438" rx="176" ry="19" fill="#0b120c" opacity=".7" transform="rotate(-5 455 438)"/>
+  <g stroke="#142013" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m431 255-56 67-78 64 19 24 102-57 65-67z" fill="url(#dark)" stroke-width="5"/>
+    <path d="m296 382-23 20-26 12q-9 8 1 15l61-10 14-18z" fill="#273627" stroke-width="5"/>
+    <path d="m248 424 61-10" stroke="#a3e635" stroke-width="4"/>
+    <path d="m458 260 42 57-20 80 29 12 42-93-42-76z" fill="url(#dark)" stroke-width="5"/>
+    <path d="m480 394-8 19 15 14 53 3q9-4 2-12l-38-22z" fill="#273627" stroke-width="5"/>
+    <path d="m483 423 54 4" stroke="#a3e635" stroke-width="4"/>
+    <path d="m430 241-17 34 40 30 34-29 22-35-35-24z" fill="#273428" stroke-width="5"/>
+    <path d="M456 116q-25 4-41 35l-27 70 39 41q41 9 83-22l-6-59-20-53z" fill="url(#jersey)" stroke-width="5"/>
+    <path d="m410 195 82 21 9 16-95-17z" fill="#263b1c" stroke="none"/>
+    <path d="m441 137 27 19 18-17" fill="none" stroke="#45651d" stroke-width="5"/>
+    <path d="m473 119 9 23 18 4 10-25-14-15z" fill="#a98763" stroke-width="4"/>
+    <path d="M479 88q9-25 35-21 24 4 25 27l-8 27-21 16-24-14-11-20z" fill="#b99a72" stroke-width="5"/>
+    <path d="M475 99q-13-22 7-39 17-14 41-4 17 5 22 23l-11 12-15-9-14 6-14-2-8 17z" fill="#253022" stroke-width="5"/>
+    <path d="m505 99 10-2m13-1 5 1" stroke="#263022" stroke-width="3"/>
+    <path d="M437 141q-19-1-31 24l-23 42 25 18 38-38 12-27z" fill="url(#jersey)" stroke-width="5"/>
+    <path d="m385 205-16 24q-8 13 6 24l66 33 14-20-50-37 9-13z" fill="#b99a72" stroke-width="5"/>
+    <path d="m437 264 18 2 19 13 3 15-12 7-22-15z" fill="#263327" stroke-width="4"/>
+    <path d="m487 145 23 14 19 40-22 17-28-35z" fill="url(#jersey)" stroke-width="5"/>
+    <path d="m507 207 20-13 24 41 10 40-21 6-19-38z" fill="#b99a72" stroke-width="5"/>
+    <path d="m537 271 21-6 12 14-2 16-13 5-17-11z" fill="#263327" stroke-width="4"/>
+    <path d="m455 281 173 124q10 7 22 2l28-13" fill="none" stroke="#a9d364" stroke-width="7"/>
+    <path d="m629 406 17 5 30-12 6-13-20 4z" fill="#a3e635" stroke-width="3"/>
+  </g>
+  <circle cx="693" cy="407" r="7" fill="#d6fa83"/><circle cx="691" cy="405" r="2" fill="#6c9132"/>
+  <g fill="#c9fa69" opacity=".6"><path d="m163 334 99-21-73 20zM109 352l86-18-58 17zM206 367l57-14-37 13z"/></g>
+</svg>

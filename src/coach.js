@@ -7,6 +7,7 @@ const kinds={training:'Тренування',bible:'Маяк Family',homework:'�
 const marks={attended:'Присутній',late:'Запізнився',absent:'Відсутній',excused:'Поважна причина'};
 const tabs={home:'Головна',team:'Команда',calendar:'Календар',tasks:'Завдання',dues:'Внески',profile:'Профіль'};
 let model=null, profile=null, preview=false, tab='home', groupId='', day='', month='', dueMonth='', modal=null, message='', busy=false;
+let loadVersion=0, loadState='ready', loadError='';
 const root=()=>document.querySelector('#coach-area');
 const full=p=>[p.firstName,p.lastName].filter(Boolean).join(' ');
 const group=()=>model?.groups.find(g=>g.id===groupId);
@@ -145,25 +146,56 @@ function dialog(){
   return '<dialog open class="player-dialog coach-dialog"><div class="player-panel-title"><small>Кабінет тренера</small>'+btn('close','Закрити')+'</div>'+html+
     (message?'<p role="status" class="player-error">'+esc(message)+'</p>':'')+'</dialog>';
 }
+function content(){
+  if(loadState==='loading')return '<section class="player-panel" role="status">Завантажуємо дані команди…</section>';
+  const retry=btn('retry','Спробувати ще раз');
+  if(loadState==='failed')return '<section class="player-panel"><h2>Не вдалося завантажити групи</h2><p role="alert">'+esc(loadError)+'</p>'+retry+'</section>';
+  if(!model.groups.length)return '<section class="player-panel"><h2>Групи не призначено</h2><p>Адміністратор клубу має призначити вам групу.</p>'+btn('retry','Оновити')+'</section>';
+  if(loadState==='partial'){
+    const warning='<section class="player-panel"><h2>Доступні лише склад команди та профіль</h2><p role="alert">'+esc(loadError)+'</p>'+retry+'</section>';
+    const roster=group().players.map(p=>'<p>'+esc(full(p))+'</p>').join('')||'<p class="player-empty">Гравців ще немає.</p>';
+    return groupSelect()+warning+(tab==='profile'?profileView():['home','team'].includes(tab)?'<section class="player-panel"><h2>Склад команди</h2>'+roster+'</section>':'');
+  }
+  return groupSelect()+({home,team,calendar,tasks,dues,profile:profileView}[tab])()+dialog();
+}
 function draw(){
   const el=root();if(!el||!model||!profile)return;
   el.innerHTML=(preview?'<div class="player-preview-note">Демонстраційний кабінет · зміни до перезавантаження. <a href="./">До входу</a></div>':'')+
     '<section class="player-identity"><div class="player-avatar">'+esc((profile.firstName?.[0]||'')+(profile.lastName?.[0]||''))+'</div><div><small>Кабінет тренера</small><h1>'+esc(full(profile))+'</h1><p>Керування командою</p></div></section>'+
     '<nav class="player-nav" aria-label="Розділи тренера">'+Object.entries(tabs).map(([k,l])=>btn('tab',l,k,tab===k?'active':'')).join('')+'</nav>'+
     (message&&!modal?'<div class="player-error" role="status">'+esc(message)+'</div>':'')+
-    (model.groups.length?groupSelect()+({home,team,calendar,tasks,dues,profile:profileView}[tab])():'<section class="player-panel"><h2>Групи не призначено</h2><p>Адміністратор клубу має призначити вам групу.</p></section>')+dialog();
+    content();
 }
 export async function hydrateCoach(p,demo=false){
+  loadVersion++;loadState='ready';loadError='';
   profile=p;preview=demo;tab='home';day=today();month=day.slice(0,7);dueMonth=month;modal=null;message='';
   if(demo && new URLSearchParams(location.search).get('coach-section')==='dues') tab='dues';
-  model=demo?sample():{groups:[],events:[],members:[],attendance:[],submissions:[],absences:[],records:[],awards:[]};
-  groupId=model.groups[0]?.id||'';draw();if(!demo)await reload();
+  model=demo?sample():{groups:[]};
+  groupId=model.groups[0]?.id||'';
+  if(demo)draw();else await reload();
 }
 async function reload(){
-  try{model=await hubCall('activityLoad');if(!model.groups.some(g=>g.id===groupId))groupId=model.groups[0]?.id||'';}
-  catch(e){message=e.message;}draw();
+  const version=++loadVersion;
+  loadState='loading';loadError='';draw();
+  let next, state='ready', error='';
+  try{next=await hubCall('activityLoad');}
+  catch(e){
+    if(version!==loadVersion)return;
+    // The roster has its own permissions. Never infer attendance or dues from missing activity data.
+    error=e.message;
+    try{
+      next=await hubCall('hubMyGroups');
+      if(!next.groups?.length || !next.groups.every(g=>Array.isArray(g.players)))throw e;
+      state='partial';
+    }catch{next={groups:[]};state='failed';}
+  }
+  if(version!==loadVersion)return;
+  model=next;loadState=state;loadError=error;
+  if(state!=='ready')modal=null;
+  if(!model.groups.some(g=>g.id===groupId))groupId=model.groups[0]?.id||'';
+  draw();
 }
-export function clearCoach(){model=null;profile=null;modal=null;}
+export function clearCoach(){loadVersion++;model=null;profile=null;modal=null;}
 async function call(method,data){
   if(!preview)return hubCall(method,data);
   const key=()=>Math.random().toString(36).slice(2);
@@ -186,6 +218,8 @@ export function installCoachHandlers(app){
   app.addEventListener('click',async ev=>{
     const b=ev.target.closest('[data-coach-action]');if(!b||!profile||busy)return;
     const a=b.dataset.coachAction,id=b.dataset.id;message='';
+    if(a==='retry'&&loadState!=='loading')return reload();
+    if(loadState!=='ready'&&a!=='tab')return;
     if(a==='tab'){tab=id;modal=null;}
     else if(a==='all-months')dueMonth='';
     else if(a==='day')day=id;
@@ -218,7 +252,7 @@ export function installCoachHandlers(app){
       if(type!=='mark'&&type!=='review')modal=null;
       if(!preview)await reload();message='Збережено.';
       if(type==='mark'||type==='review')modal=null;
-    }catch(e){message=e.message;if(!preview){try{model=await hubCall('activityLoad');}catch{}}}
+    }catch(e){message=e.message;if(!preview)await reload();}
     finally{busy=false;draw();submit.disabled=false;}
   });
 }

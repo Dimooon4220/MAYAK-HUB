@@ -147,7 +147,7 @@ function dialog(){
 }
 function draw(){
   const el=root();if(!el||!model||!profile)return;
-  el.innerHTML=(preview?'<div class="player-preview-note">Демонстраційний кабінет · зміни до перезавантаження. <a href="/">До входу</a></div>':'')+
+  el.innerHTML=(preview?'<div class="player-preview-note">Демонстраційний кабінет · зміни до перезавантаження. <a href="./">До входу</a></div>':'')+
     '<section class="player-identity"><div class="player-avatar">'+esc((profile.firstName?.[0]||'')+(profile.lastName?.[0]||''))+'</div><div><small>Кабінет тренера</small><h1>'+esc(full(profile))+'</h1><p>Керування командою</p></div></section>'+
     '<nav class="player-nav" aria-label="Розділи тренера">'+Object.entries(tabs).map(([k,l])=>btn('tab',l,k,tab===k?'active':'')).join('')+'</nav>'+
     (message&&!modal?'<div class="player-error" role="status">'+esc(message)+'</div>':'')+

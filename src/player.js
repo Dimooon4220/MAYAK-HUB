@@ -111,7 +111,7 @@ function draw() {
   const initials=esc((player.firstName?.[0] || '')+(player.lastName?.[0] || ''));
   const photo=model?.photo && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(model.photo) ? model.photo : '';
   const groups=(model?.groups || []).map(g=>g.name).join(', ') || player.groupName || 'Групу ще не призначено';
-  el.innerHTML=`${preview ? '<div class="player-preview-note">Демонстраційний кабінет · зміни зберігаються лише до перезавантаження. <a href="/">До входу</a></div>' : ''}
+  el.innerHTML=`${preview ? '<div class="player-preview-note">Демонстраційний кабінет · зміни зберігаються лише до перезавантаження. <a href="./">До входу</a></div>' : ''}
     <section class="player-identity"><div class="player-avatar">${photo ? `<img src="${esc(photo)}" alt="Фото гравця">` : initials}</div>
     <div><small>Кабінет гравця</small><h1>${esc(player.firstName)} ${esc(player.lastName)}</h1><p>${esc(groups)}</p></div>
     <label class="player-photo-button">Змінити фото<input type="file" accept="image/jpeg,image/png,image/webp" data-player-photo hidden></label></section>

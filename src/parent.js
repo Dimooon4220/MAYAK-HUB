@@ -96,7 +96,7 @@ function content() {
 function draw() {
   const el=root(); if(!el || !state) return;
   const e=dialog && events().find(x=>x.id===dialog);
-  el.innerHTML=(demo?'<div class="player-preview-note">Демонстраційний кабінет · тестові дані. <a href="/">До входу</a></div>':'')+
+  el.innerHTML=(demo?'<div class="player-preview-note">Демонстраційний кабінет · тестові дані. <a href="./">До входу</a></div>':'')+
     '<section class="player-identity"><div><small>Кабінет батьків</small><h1>Вітаємо, '+esc(profile.firstName)+'!</h1><p>Розвиток ваших дітей у клубі</p></div></section>'+
     '<nav class="player-nav" aria-label="Розділи кабінету">'+[['home','Головна'],['coaches','Тренери'],['notifications','Сповіщення'],['profile','Профіль']].map(([k,l])=>btn('tab',l,k,'parent-tab '+(tab===k?'active':''))).join('')+'</nav>'+
     (error?'<div class="player-error" role="status">'+esc(error)+' '+btn('retry','Повторити')+'</div>':'')+content()+

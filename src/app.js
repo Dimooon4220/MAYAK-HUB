@@ -8,6 +8,9 @@ import { hydrateCoach, installCoachHandlers, clearCoach } from './coach.js';
 import { teamPhoto } from '/club-media.js';
 
 const app = document.querySelector('#app');
+const pages = document.documentElement.hasAttribute('data-pages');
+const media = path => pages ? './public/' + path.replace(/^\//, '') : path;
+const logo = media('/mayak-logo.webp');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paths = {
   lighthouse: '<path d="M3 20h18M6 17l6-13 6 13H6Z"/><path d="m10 17 1-7h2l1 7"/>',
@@ -33,14 +36,14 @@ let mode = 'login', role = 'player', profile = null, busy = false, notice = '', 
 const playerPreview = new URLSearchParams(location.search).get('player-preview') === '1';
 const parentPreview = new URLSearchParams(location.search).get('parent-preview') === '1';
 const coachPreview = new URLSearchParams(location.search).get('coach-preview') === '1';
-const brand = `<div class="brand"><img src="/mayak-logo.webp" alt="Маяк Вінниця" width="52" height="52"><div><strong>MAYAK <span>HUB</span></strong><small>Маяк Вінниця</small></div></div>`;
+const brand = `<div class="brand"><img src="${logo}" alt="Маяк Вінниця" width="52" height="52"><div><strong>MAYAK <span>HUB</span></strong><small>Маяк Вінниця</small></div></div>`;
 const header = () => `<header class="topbar"><div class="top-inner">${brand}<div class="top-label"><i></i> Клубна платформа</div></div></header>`;
 function hero() {
   return `<section class="hero">
     <div class="hero-copy"><div class="eyebrow"><span></span> MAYAK HUB / 01</div>
     <h1>Більше,<br>ніж <em>гра.</em></h1>
     <p>Єдиний простір клубу «Маяк Вінниця» для тренерів, гравців і батьків.</p></div>
-    <div class="club-visual ${teamPhoto ? 'has-team-photo' : ''}"><img src="${esc(teamPhoto || '/mayak-logo.webp')}" alt="${teamPhoto ? 'Команда Маяк Вінниця' : 'Маяк Вінниця'}"></div>
+    <div class="club-visual ${teamPhoto ? 'has-team-photo' : ''}"><img src="${esc(teamPhoto ? media(teamPhoto) : logo)}" alt="${teamPhoto ? 'Команда Маяк Вінниця' : 'Маяк Вінниця'}"></div>
     <div class="hero-foot"><span><b>01</b> / СПОРТИВНИЙ КЛУБ</span><span>ВІННИЦЯ <i>↗</i></span></div>
   </section>
   <div class="features">
@@ -254,6 +257,7 @@ render();
 if (!playerPreview && !parentPreview && !coachPreview && currentSession() && configured) {
   loadProfile().then(render).catch(error => { signOut(); setNotice(error.message); });
 }
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+// The offline worker is scoped to the domain root on the standalone host only.
+if (!pages && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }

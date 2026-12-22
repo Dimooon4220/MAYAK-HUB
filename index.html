@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk" data-pages>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101412">
+  <meta name="description" content="MAYAK HUB — простір клубу «Маяк Вінниця» для тренерів, гравців і батьків.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GJzhCCU5O1IO7VrB15zL8tQeNdvowJ/bGsoGRbCvm1w='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; base-uri 'none'; form-action 'self'">
+  <title>MAYAK HUB — Більше, ніж гра</title>
+  <link rel="icon" href="./public/mayak-logo.webp" type="image/webp">
+  <link rel="apple-touch-icon" href="./public/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./public/styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "/club-media.js": "./public/club-media.js",
+        "/firebase-config.local.js": "./firebase-config.pages.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"><p role="status">Завантажуємо MAYAK HUB…</p></div>
+  <noscript>Для роботи MAYAK HUB увімкніть JavaScript.</noscript>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

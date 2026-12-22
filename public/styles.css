@@ -27,7 +27,7 @@ h1,h2,p{margin:0}
 .hero h1,.dash-heading h1{font-size:clamp(52px,6.3vw,100px);line-height:.94;letter-spacing:-.075em;font-weight:850;margin:20px 0 17px}
 em{font-style:normal;color:var(--lime)}
 .hero-copy p{color:#c4cec0;font-size:clamp(15px,1.4vw,19px);line-height:1.5;max-width:420px}
-.court-art{height:clamp(235px,26vw,390px);background-image:url('/court.svg');background-size:cover;background-position:center 60%;margin-top:8px;position:relative}
+.court-art{height:clamp(235px,26vw,390px);background-image:url('./court.svg');background-size:cover;background-position:center 60%;margin-top:8px;position:relative}
 .court-art:before{content:"";position:absolute;inset:0 0 auto;height:25%;background:linear-gradient(#1c281c,transparent)}
 .hero-foot{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-top:1px solid #3b4935;background:#172017;color:#9fae99;font-size:10px;letter-spacing:.13em;font-weight:700}
 .hero-foot b,.hero-foot i{color:var(--lime);font-style:normal}
@@ -205,3 +205,17 @@ select{width:100%;min-height:44px;border:1px solid #384239;border-radius:10px;ba
 .coach-inline{display:flex!important;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:8px 0}
 .coach-inline select,.coach-dialog select{background:#141a15;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
 @media(max-width:700px){.coach-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.player-dashboard:has(#coach-area){padding-bottom:80px}#coach-area .player-nav{position:fixed;bottom:0;left:0;right:0;z-index:4;background:#18201a;margin:0;padding:5px 2px;justify-content:space-around;border-top:1px solid var(--line)}#coach-area .player-nav button{padding:10px 5px;font-size:11px}}
+
+/* Show account access first when the columns stack on a phone. */
+.auth-panel .back{display:block;width:fit-content;max-width:100%;line-height:1.5}
+.brand img,.club-visual:not(.has-team-photo) img{mix-blend-mode:screen}
+@media(max-width:760px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .auth-panel{grid-row:1;min-width:0}
+  .field input{font-size:16px}
+  .brand img{width:44px;height:44px}
+  .top-inner{padding-block:10px}
+  .role-option{min-width:0}
+  .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .footer{flex-wrap:wrap}
+}

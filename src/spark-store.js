@@ -232,7 +232,10 @@ export function createSparkStore({ projectId, getToken, getSession }) {
           const old = await get('absences',key,tx), value = { groupId, eventId:event.id, uid, reason:clean(data.reason,500), updatedAt:now() };
           w.push(old ? update('absences',old,value) : put('absences',key,value));
         } else if (method === 'activitySubmit') {
+          if (event.cancelled) fail('Тренер скасував це завдання. Онови список завдань.');
           const old = await get('submissions',key,tx);
+          if (old?.status==='submitted' || old?.status==='completed')
+            fail('Роботу вже надіслано. Онови список завдань.');
           if (event.kind !== 'homework' || (old && !['in_progress','needs_revision'].includes(old.status)) ||
             !['in_progress','submitted'].includes(data.status) || (data.status === 'submitted' && !clean(data.answer,5000)))
             fail('Перевірте завдання та відповідь.');

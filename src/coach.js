@@ -89,7 +89,15 @@ function calendar(){
 }
 function tasks(){
   const list=events().filter(e=>e.kind==='homework');
-  return '<section class="player-panel"><h2>Завдання</h2>'+btn('new','Створити завдання','homework')+ (list.map(e=>'<article class="parent-row"><div><strong>'+esc(e.title)+'</strong><small>Термін · '+esc(fmt(e.date))+' · на перевірці '+model.submissions.filter(s=>s.eventId===e.id&&s.status==='submitted').length+'</small></div>'+btn('task','Переглянути',e.id)+btn('edit','Змінити',e.id)+'</article>').join('')||'<p class="player-empty">Завдань немає.</p>')+'</section>';
+  const counts=new Map();
+  for(const s of model.submissions)if(s.status==='submitted' && s.groupId===groupId)
+    counts.set(s.eventId,(counts.get(s.eventId)||0)+1);
+  const awaiting=e=>counts.get(e.id)||0;
+  list.sort((a,b)=>awaiting(b)-awaiting(a));
+  return '<section class="player-panel"><div class="player-panel-title"><h2>Завдання</h2>'+
+    (preview?'':btn('retry','Оновити'))+'</div>'+btn('new','Створити завдання','homework','player-button')+
+    (list.map(e=>'<article class="parent-row"><div><strong>'+esc(e.title)+'</strong><small>До '+esc(fmt(e.date))+' '+esc(e.time)+' · на перевірці '+awaiting(e)+'</small></div>'+
+      btn('task',awaiting(e)?'Перевірити роботи':'Переглянути',e.id)+btn('edit','Змінити',e.id)+'</article>').join('')||'<p class="player-empty">Завдань немає.</p>')+'</section>';
 }
 function dues(){
   const list=(model.dues||[]).filter(d=>d.groupId===groupId && (!dueMonth||d.due?.startsWith(dueMonth)));
@@ -113,9 +121,11 @@ function dialog(){
   if(modal.type==='edit'||modal.type==='new'){
     const val=modal.type==='edit'?e:{kind:modal.id||'training',date:day||today(),time:'',title:''};
     if(!val) return '';
-    html='<h2>'+(modal.type==='edit'?'Редагувати подію':'Нова подія')+'</h2><form data-coach-form="event">'+
+    const homework=val.kind==='homework';
+    html='<h2>'+(modal.type==='edit'?'Редагувати подію':homework?'Нове завдання':'Нова подія')+'</h2>'+
+      (homework?'<p>Для групи «'+esc(group().name)+'». Гравці зможуть написати відповідь або підтвердити виконання вправи.</p>':'')+'<form data-coach-form="event">'+
       '<label class="field">Тип<select name="kind">'+options(kinds,val.kind)+'</select></label>'+input('title','Назва','text',val.title,'required maxlength="100"')+
-      input('date','Дата','date',val.date)+input('time','Час','time',val.time,'')+input('location','Місце','text',val.location,'maxlength="200"')+
+      input('date',homework?'Здати до':'Дата','date',val.date)+input('time','Час','time',val.time,'')+input('location','Місце','text',val.location,'maxlength="200"')+
       area('description','Опис / завдання',val.description)+input('link','Посилання на матеріали','url',val.link,'maxlength="1000" placeholder="https://"')+
       (modal.type==='new'?'<label class="field">Повторення<select name="repeat"><option value="1">Одноразово</option><option value="4">Щотижня, 4 рази</option><option value="8">Щотижня, 8 разів</option><option value="12">Щотижня, 12 разів</option></select></label>':'')+
       '<button class="player-button">Зберегти</button></form>'+(modal.type==='edit'?btn('cancel',e.cancelled?'Відновити подію':'Скасувати подію',e.id):'');
@@ -125,11 +135,15 @@ function dialog(){
         '<select name="status" required><option value="">Не позначено</option>'+options(marks,mark(e,p.uid))+'</select><button class="player-link">Зберегти</button>'+
         (model.absences.find(a=>a.eventId===e.id&&a.uid===p.uid)?'<small>Повідомлення про відсутність отримано</small>':'')+'</form>').join('');
   } else if(modal.type==='task' && e) {
-    html='<h2>'+esc(e.title)+'</h2><p>'+esc(e.description)+'</p>'+
-      (/^https:\/\/[^\s]+$/.test(e.link||'')?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">Матеріали</a>':'')+members().map(p=>{
+    const pending=p=>sub(e,p.uid)?.status==='submitted';
+    const roster=members().sort((a,b)=>Number(pending(b))-Number(pending(a)));
+    html='<h2>'+esc(e.title)+'</h2><p class="task-text">'+esc(e.description)+'</p>'+
+      (/^https:\/\/[^\s]+$/.test(e.link||'')?'<a href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer">Матеріали</a>':'')+
+      (roster.length?'':'<p>У цій групі ще немає гравців.</p>')+roster.map(p=>{
       const s=sub(e,p.uid);
-      return '<article class="parent-row"><div><strong>'+esc(full(p))+'</strong><small>'+esc(({submitted:'На перевірці',completed:'Виконано',needs_revision:'На доопрацюванні',in_progress:'У роботі'})[s?.status]||'Не надіслано')+'</small><p>'+esc(s?.answer||'')+'</p>'+(s?.comment?'<small>'+esc(s.comment)+'</small>':'')+'</div></article>'+
-        (s?.status==='submitted'?'<form data-coach-form="review" data-uid="'+esc(p.uid)+'" data-event="'+esc(e.id)+'">'+area('comment','Коментар тренера','',2000)+'<select name="status">'+options({completed:'Зарахувати',needs_revision:'Повернути на доопрацювання'},'completed')+'</select><button class="player-button">Зберегти оцінку</button></form>':'');
+      return '<article class="parent-row"><div><strong>'+esc(full(p))+'</strong><small>'+esc(({submitted:'На перевірці',completed:'Виконано',needs_revision:'На доопрацюванні',in_progress:'У роботі'})[s?.status]||'Не надіслано')+'</small>'+
+        (s && s.status!=='in_progress'?'<p class="task-text">'+esc(s.answer)+'</p>':'')+(s?.comment?'<small class="task-text">Коментар тренера · '+esc(s.comment)+'</small>':'')+'</div></article>'+
+        (s?.status==='submitted'?'<form data-coach-form="review" data-uid="'+esc(p.uid)+'" data-event="'+esc(e.id)+'"><label class="field">Коментар гравцю<textarea name="comment" maxlength="2000" required></textarea></label><label class="field">Рішення<select name="status">'+options({completed:'Зарахувати',needs_revision:'Повернути на доопрацювання'},'completed')+'</select></label><button class="player-button">Надіслати гравцю</button></form>':'');
     }).join('');
   } else if(modal.type==='record' && m) {
     const r=model.records.find(x=>x.groupId===groupId&&x.uid===m.uid)||{};
@@ -220,7 +234,10 @@ export function installCoachHandlers(app){
     const a=b.dataset.coachAction,id=b.dataset.id;message='';
     if(a==='retry'&&loadState!=='loading')return reload();
     if(loadState!=='ready'&&a!=='tab')return;
-    if(a==='tab'){tab=id;modal=null;}
+    if(a==='tab'){
+      tab=id;modal=null;
+      if(tab==='tasks'&&!preview&&loadState!=='loading')return reload();
+    }
     else if(a==='all-months')dueMonth='';
     else if(a==='day')day=id;
     else if(a==='prev'||a==='next'){const d=new Date(month+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+(a==='next'?1:-1));month=d.toISOString().slice(0,7);day=month+'-01';}

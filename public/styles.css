@@ -160,6 +160,33 @@ select{width:100%;min-height:44px;border:1px solid #384239;border-radius:10px;ba
 .player-event-body small{font-size:12px}
 .player-badge{display:inline-block;border-radius:20px;padding:4px 9px;background:#34301d;color:#e8d38c;font-size:11px;margin-top:5px}
 .player-badge.completed{background:#293b21;color:#c5f59b}
+.homework-panel .player-panel-title{flex-wrap:wrap;gap:8px}
+.homework-panel h3{margin:22px 0 10px;font-size:17px}
+.homework-card .player-event-body strong{margin-top:4px}
+.homework-card .player-button,.homework-card .player-link{min-height:40px}
+.player-badge.submitted{background:#213749;color:#a5d7ff}
+.player-badge.needs_revision{background:#452e21;color:#ffca95}
+.task-notice,.task-feedback{border-left:3px solid var(--lime);background:#24331e;padding:13px 15px;border-radius:10px;margin:14px 0;overflow-wrap:anywhere}
+.task-feedback p{margin:4px 0 0}
+.task-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.player-dialog.homework-dialog{width:min(520px,calc(100% - 24px));max-height:88dvh;box-shadow:none;overflow-wrap:anywhere}
+.homework-dialog h2{margin:14px 0 5px}
+.homework-dialog small{color:var(--muted);line-height:1.45}
+.homework-dialog form{margin-top:18px}
+.homework-dialog .field textarea,.coach-dialog .field textarea{font:inherit;font-size:16px;resize:vertical;line-height:1.45}
+.homework-dialog .field textarea:focus,.coach-dialog .field textarea:focus{outline:2px solid var(--lime)}
+.task-confirm{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.task-confirm input{width:20px;height:20px;margin:0;accent-color:var(--lime)}
+.task-error{color:var(--danger);font-size:14px}
+.task-error:empty{display:none}
+.homework-dialog .player-button{min-height:46px}
+@media(max-width:540px){
+  .homework-card{flex-wrap:wrap}
+  .homework-card .player-event-body{flex:1 1 calc(100% - 60px)}
+  .homework-card button{width:100%}
+  .player-dialog.homework-dialog{padding:18px}
+  .homework-panel .player-panel-title h2{font-size:19px}
+}
 .player-empty{color:var(--muted);padding:12px 0}
 .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
 .calendar-grid small{padding:8px}
